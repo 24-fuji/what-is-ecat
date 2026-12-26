@@ -1,0 +1,26 @@
+# ethercat_driver_ros2 (EcCiA402Drive) の、スレーブ 1 台分の設定の例。
+# 数値は説明用の仮のもの。必ず自分の装置の ESI と説明書に合わせる。実行はしていない。
+vendor_id: 0x00000000        # ethercat slaves -v で調べる
+product_id: 0x00000000
+assign_activate: 0x0300      # ESI の AssignActivate。装置によって違う
+auto_fault_reset: false      # 調べている間は false。true だと、原因が隠れる
+
+sdo:                         # 起動のたびに、PREOP で書く
+  - {index: 0x60C2, sub_index: 1, type: int8, value: 2}    # 補間の周期: 2 x 10^-3 秒 = 500 Hz
+  - {index: 0x60C2, sub_index: 2, type: int8, value: -3}
+
+rpdo:                        # マスター -> ドライブ。使わない項目も、順番どおり全部書く
+  - index: 0x1600
+    channels:
+      - {index: 0x6040, sub_index: 0, type: uint16, default: 0}
+      # rad -> カウント: 131072 (1 回転) x 100 (減速比) / 2π
+      - {index: 0x607A, sub_index: 0, type: int32, command_interface: position, default: .nan, factor: 2086075.65}
+      - {index: 0x6060, sub_index: 0, type: int8, default: 8}   # 8 = CSP
+
+tpdo:                        # ドライブ -> マスター
+  - index: 0x1A00
+    channels:
+      - {index: 0x6041, sub_index: 0, type: uint16}
+      # カウント -> rad: 上の逆数
+      - {index: 0x6064, sub_index: 0, type: int32, state_interface: position, factor: 4.793690e-07}
+      - {index: 0x6061, sub_index: 0, type: int8}
